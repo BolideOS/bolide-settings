@@ -22,11 +22,16 @@ import QtGraphicalEffects 1.0
 import Qt.labs.folderlistmodel 2.1
 import org.asteroid.controls 1.0
 import org.asteroid.utils 1.0
+import org.bolide.ui 1.0
 import Nemo.Configuration 1.0
 import Nemo.Time 1.0
+import "Wallpaper.js" as Wallpaper
 
 Item {
     id: watchfaceSelector
+    objectName: "watchfaceSelector"
+    property bool nightstand: false
+    signal selectionCommitted(string source)
 
     readonly property var previewSizes: [112, 128, 144, 160, 182]
     readonly property int idealPreviewSize: Math.round(Dims.w(40))
@@ -46,11 +51,21 @@ Item {
         return best;
     }
 
+    function selectSource(source) {
+        if (!source || String(source) === "")
+            return false
+        watchface = source
+        selectionCommitted(source)
+        return true
+    }
+
     GridView {
         id: grid
-        cellWidth: Dims.w(50)
-        cellHeight: Dims.h(40)
+        objectName: "watchfacePreviewGrid"
+        cellWidth: width / 2
+        cellHeight: Math.max(Dims.h(36), UiScale.controlPx(88))
         anchors.fill: parent
+        clip: true
 
         model: FolderListModel {
             id: folderModel
@@ -139,15 +154,22 @@ Item {
                     }
 
                     MouseArea {
+                        z: 10
                         anchors.fill: parent
-                        onClicked: watchface = folderModel.folder + "/" + fileName
+                        onClicked:
+                            watchfaceSelector.selectSource(
+                                folderModel.folder + "/" + fileName)
                     }
 
                     Image {
                         id: wallpaperBack
 
                         property string previewSizePath: "wallpapers/" + Dims.w(50)
-                        property string wallpaperPreviewImg: wallpaperSource.value.replace("\\wallpapers/full\\", previewSizePath).slice(0, -3) + "jpg"
+                        property string wallpaperPreviewImg:
+                            Wallpaper.previewSource(
+                                wallpaperSource.value,
+                                Wallpaper.asteroidRoot,
+                                Dims.w(50))
 
                         z: 0
                         anchors.fill: parent
@@ -158,6 +180,15 @@ Item {
                                     wallpaperPreviewImg :
                                     wallpaperSource.value : ""
                         Behavior on opacity { NumberAnimation { duration: 100 } }
+                    }
+
+                    Rectangle {
+                        anchors.fill: wallpaperBack
+                        radius: maskArea.radius
+                        color: Wallpaper.solidColor(wallpaperSource.value)
+                        visible:
+                            watchface === folderModel.folder + "/" + fileName
+                            && Wallpaper.isSolid(wallpaperSource.value)
                     }
 
                     layer.enabled: true

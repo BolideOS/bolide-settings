@@ -23,6 +23,8 @@ import org.asteroid.utils 1.0
 import org.bolide.settings 1.0
 import org.bolide.theme 1.0
 import Nemo.Configuration 1.0
+import org.asteroid.utils 1.0
+import "Wallpaper.js" as Wallpaper
 
 Application {
     id: app
@@ -38,23 +40,38 @@ Application {
     ConfigurationValue {
         id: wallpaperSource
         key: "/desktop/bolide/background-filename"
-        defaultValue: ""
+        defaultValue: Wallpaper.defaultSource(Wallpaper.asteroidRoot)
 
         function updateWallpaper() {
-            var endsWithQml = /qml$/;
-            if (wallpaperSource.value && wallpaperSource.value !== "") {
-                if (endsWithQml.test(wallpaperSource.value)) {
-                    wallpaperLoader.sourceComponent = undefined
-                    wallpaperLoader.source = wallpaperSource.value
-                } else {
-                    wallpaperLoader.source = ""
-                    wallpaperLoader.sourceComponent = imageWallpaper
-                }
-            } else {
+            var configured = String(wallpaperSource.value || "")
+            var source = Wallpaper.canonicalSource(
+                configured, Wallpaper.asteroidRoot)
+            if (!Wallpaper.isSolid(source)
+                    && !Wallpaper.isBundledImage(source, Wallpaper.asteroidRoot)
+                    && !FileInfo.exists(source)) {
+                source = Wallpaper.defaultSource(Wallpaper.asteroidRoot)
+            }
+            if (source !== configured) {
+                wallpaperSource.value = source
+                return
+            }
+            if (Wallpaper.isSolid(source)) {
                 wallpaperLoader.source = ""
                 wallpaperLoader.sourceComponent = undefined
+            } else if (/\.qml$/i.test(source)) {
+                wallpaperLoader.sourceComponent = undefined
+                wallpaperLoader.source = source
+            } else {
+                wallpaperLoader.source = ""
+                wallpaperLoader.sourceComponent = imageWallpaper
             }
         }
+
+        function useFallback() {
+            wallpaperSource.value =
+                Wallpaper.defaultSource(Wallpaper.asteroidRoot)
+        }
+
         Component.onCompleted: updateWallpaper()
         onValueChanged: updateWallpaper()
     }
@@ -64,13 +81,28 @@ Application {
         Image {
             source: wallpaperSource.value
             fillMode: Image.PreserveAspectCrop
+            onStatusChanged: {
+                if (status === Image.Error)
+                    wallpaperSource.useFallback()
+            }
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Wallpaper.solidColor(wallpaperSource.value)
+        visible: Wallpaper.isSolid(wallpaperSource.value)
+        z: 0
     }
 
     Loader {
         id: wallpaperLoader
         anchors.fill: parent
         z: 1
+        onStatusChanged: {
+            if (status === Loader.Error)
+                wallpaperSource.useFallback()
+        }
     }
 
     ConfigurationValue {

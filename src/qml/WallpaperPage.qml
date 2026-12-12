@@ -24,17 +24,31 @@ import Nemo.Configuration 1.0
 import org.asteroid.controls 1.0
 import org.asteroid.utils 1.0
 import org.bolide.theme 1.0
+import "Wallpaper.js" as Wallpaper
 
 
 Item {
 
-    property string assetPath: "file:///usr/share/bolide-launcher/wallpapers/"
+    property string assetPath: Wallpaper.asteroidRoot
+    readonly property var solidChoices: [
+        {name: qsTr("Black"), color: "#000000"},
+        {name: qsTr("Midnight"), color: "#08101F"},
+        {name: qsTr("Navy"), color: "#10284A"},
+        {name: qsTr("Forest"), color: "#12382B"},
+        {name: qsTr("Plum"), color: "#331933"},
+        {name: qsTr("Charcoal"), color: "#252525"}
+    ]
+
+    function selectSolid(color) {
+        wallpaperSource.value = Wallpaper.solidSource(color)
+    }
 
     ConfigurationValue {
         id: wallpaperSource
+        objectName: "wallpaperSource"
 
         key: "/desktop/bolide/background-filename"
-        defaultValue: assetPath + "full/000-flatmesh.qml"
+        defaultValue: Wallpaper.defaultSource(assetPath)
     }
 
     FolderListModel {
@@ -50,7 +64,7 @@ Item {
         cellWidth: Dims.w(50)
         cellHeight: Dims.h(40)
         anchors.fill: parent
-        visible: folderModel.count > 0
+        visible: true
 
         model: FolderListModel {
             id: folderModel
@@ -67,6 +81,79 @@ Item {
                         grid.positionViewAtIndex(i, GridView.Center)
                     }
                     i = i + 1
+                }
+            }
+        }
+
+        footer: Component {
+            Item {
+                width: grid.width
+                height: solidColumn.implicitHeight + Dims.h(8)
+
+                Column {
+                    id: solidColumn
+                    width: parent.width
+                    anchors.top: parent.top
+                    spacing: Dims.h(2)
+
+                    Label {
+                        width: parent.width
+                        text: qsTr("Solid colors")
+                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: Dims.l(5)
+                        font.family: "Roboto Condensed"
+                    }
+
+                    Flow {
+                        id: solidPalette
+                        objectName: "solidWallpaperChoices"
+                        width: parent.width
+                        spacing: Dims.w(2)
+
+                        Repeater {
+                            model: solidChoices
+                            delegate: Item {
+                                width: (solidPalette.width - 2 * solidPalette.spacing) / 3
+                                height: Dims.h(28)
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: selectSolid(modelData.color)
+                                }
+
+                                Rectangle {
+                                    id: solidSwatch
+                                    width: Dims.w(34)
+                                    height: width
+                                    radius: width / 2
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    color: modelData.color
+                                    border.width:
+                                        wallpaperSource.value
+                                            === Wallpaper.solidSource(modelData.color)
+                                        ? 3 : 1
+                                    border.color:
+                                        wallpaperSource.value
+                                            === Wallpaper.solidSource(modelData.color)
+                                        ? "#FFFFFF" : "#80FFFFFF"
+                                }
+
+                                Label {
+                                    anchors {
+                                        top: solidSwatch.bottom
+                                        topMargin: Dims.h(1)
+                                        horizontalCenter: parent.horizontalCenter
+                                    }
+                                    width: parent.width
+                                    text: modelData.name
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    font.pixelSize: Dims.l(3.5)
+                                    font.family: "Roboto Condensed"
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -149,6 +236,7 @@ Item {
                         color: "#88000000"
                     }
                 }
+
             }
         }
     }
@@ -156,8 +244,7 @@ Item {
     Label {
         anchors.centerIn: parent
         visible: folderModel.status === FolderListModel.Ready && folderModel.count === 0
-        //% "No wallpapers found"
-        text: qsTrId("id-no-wallpapers")
+        text: qsTr("Choose a solid color below")
         font.pixelSize: Dims.l(5)
         font.family: "Roboto Condensed"
         opacity: 0.5
