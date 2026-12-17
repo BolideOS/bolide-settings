@@ -2,6 +2,7 @@ module org.asteroid.controls
 Application 1.0 Application.qml
 CircularSpinner 1.0 CircularSpinner.qml
 singleton Dims 1.0 Dims.qml
+singleton EnterKeyAction 1.0 EnterKeyAction.qml
 Icon 1.0 Icon.qml
 IconButton 1.0 IconButton.qml
 IntSelector 1.0 IntSelector.qml
@@ -17,4 +18,5 @@ RowSeparator 1.0 RowSeparator.qml
 Spinner 1.0 Spinner.qml
 SpinnerDelegate 1.0 SpinnerDelegate.qml
 StatusPage 1.0 StatusPage.qml
+TextField 1.0 TextField.qml
 ValueMeter 1.0 ValueMeter.qml
